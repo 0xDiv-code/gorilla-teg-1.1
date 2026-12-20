@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Горила Тэк — прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --joy-size: min(96px, 21vw); --joy-bottom: 6px; --joy-side: 16px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .joy { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--joy-bottom)); width: var(--joy-size); height: var(--joy-size); border-radius: 50%;
+         background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35); touch-action: none; }
+  #joyL { left: calc(env(safe-area-inset-left, 0px) + var(--joy-side)); }
+  #joyR { right: calc(env(safe-area-inset-right, 0px) + var(--joy-side)); }
+  body.swapped #joyL { left: auto; right: calc(env(safe-area-inset-right, 0px) + var(--joy-side)); }
+  body.swapped #joyR { right: auto; left: calc(env(safe-area-inset-left, 0px) + var(--joy-side)); }
+  #settings { overflow-y: auto !important; padding: 40px 16px !important; box-sizing: border-box; }
+  .knob { position: absolute; width: 48px; height: 48px; border-radius: 50%;
+          background: rgba(255,255,255,0.55); left: 36px; top: 36px; pointer-events: none; }
+  #hintL, #hintR { position: fixed; bottom: 160px; color: rgba(255,255,255,0.6); font: 12px sans-serif;
+                   width: 120px; text-align: center; pointer-events: none; }
+  #hintL, #hintR { display: none; }
+  .knob { display: none; }
+  .joy { display: flex; align-items: center; justify-content: center; font: 800 15px sans-serif;
+         color: rgba(255,255,255,0.85); letter-spacing: 1px; transition: background 0.08s, transform 0.08s; }
+  .joy.on { background: rgba(255,210,74,0.5); border-color: #ffd24a; transform: scale(0.94); }
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          background: radial-gradient(ellipse at center, #2f6b3a 0%, #14331c 70%, #0a1a0e 100%);
+          color: #fff; z-index: 10; font-family: sans-serif; }
+  #menu.hidden { display: none; }
+  #settings { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #2f6b3a 0%, #14331c 70%, #0a1a0e 100%);
+    color: #fff; z-index: 11; font-family: sans-serif; }
+  #settings.hidden { display: none; }
+  #settings h2 { font: 900 36px sans-serif; color: #ffd24a; margin: 0 0 32px; }
+  #settings label { font: 18px sans-serif; margin-bottom: 12px; }
+  #vol { width: 240px; margin-bottom: 40px; }
+  #character { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #2f6b3a 0%, #14331c 70%, #0a1a0e 100%);
+    color: #fff; z-index: 11; font-family: sans-serif; }
+  #character.hidden { display: none; }
+  #character h2 { font: 900 36px sans-serif; color: #ffd24a; margin: 0 0 24px; }
+  #character label { font: 18px sans-serif; margin-bottom: 16px; }
+  .swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 300px; margin-bottom: 20px; }
+  .swatch { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; touch-action: manipulation; }
+  .swatch:active { transform: scale(0.92); }
+  #prev { width: 260px; height: 300px; margin-bottom: 16px; border-radius: 16px; background: rgba(0,0,0,0.25); }
+  #mods { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #2f6b3a 0%, #14331c 70%, #0a1a0e 100%);
+    color: #fff; z-index: 11; font-family: sans-serif; }
+  #mods.hidden { display: none; }
+  #mods h2 { font: 900 36px sans-serif; color: #ffd24a; margin: 0 0 24px; }
+  .modBtn { width: 280px; font-size: 16px; }
+  .modBtn.on { background: #4caf50; }
+  #maps { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #2f6b3a 0%, #14331c 70%, #0a1a0e 100%);
+    color: #fff; z-index: 11; font-family: sans-serif; }
+  #maps.hidden { display: none; }
+  #maps h2 { font: 900 36px sans-serif; color: #ffd24a; margin: 0 0 24px; }
+  .mapPick { width: 280px; }
+  .mapPick.on { background: #4caf50; }
+  .backFixed { position: fixed; top: 16px; left: 16px; width: auto; margin: 0; padding: 10px 18px; font-size: 14px; z-index: 12; }
+  #menu .logo { font: 900 52px sans-serif; letter-spacing: 3px; color: #ffd24a; margin: 0;
+                text-shadow: 0 4px 0 #7a4d00, 0 8px 20px rgba(0,0,0,0.5); }
+  #menu .sub { font: 14px sans-serif; letter-spacing: 4px; opacity: 0.75; margin: 6px 0 48px; }
+  .menuBtn { width: 240px; padding: 16px 0; margin: 8px 0; border: none; border-radius: 16px;
+             font: 800 20px sans-serif; color: #fff; letter-spacing: 2px; touch-action: manipulation;
+             box-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+  .menuBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,0.35); }
+  #playBtn { background: #4caf50; }
+  .menuBtn.off { background: #3a4a3e; opacity: 0.6; }
+  /* ---- Пиксельный ретро-стиль меню ---- */
+  #menu, #settings, #character, #mods, #maps {
+    background: #1b1033 !important;
+    font-family: 'Press Start 2P', monospace !important;
+  }
+  #menu::after, #settings::after, #character::after, #mods::after, #maps::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 4px);
+  }
+  #menu .logo, #settings h2, #character h2, #mods h2, #maps h2 {
+    font-family: 'Press Start 2P', monospace !important; font-weight: normal !important;
+    color: #ffe14a !important; text-shadow: 4px 4px 0 #b3361c !important;
+    font-size: 26px !important; letter-spacing: 0 !important; margin-bottom: 28px !important;
+  }
+  #menu .logo { font-size: 30px !important; }
+  #menu .sub, #settings label, #character label {
+    font-family: 'Press Start 2P', monospace !important; font-size: 9px !important;
+    color: #9ef0ff !important; opacity: 1 !important; letter-spacing: 0 !important;
+  }
+  .menuBtn {
+    font-family: 'Press Start 2P', monospace !important; font-size: 12px !important; font-weight: normal !important;
+    color: #fff !important; border-radius: 0 !important; background: #3a2a6b !important;
+    border: 4px solid #0b0618 !important; box-shadow: 0 6px 0 #0b0618 !important;
+    letter-spacing: 0 !important; padding: 16px 0 !important; margin: 10px 0 !important;
+  }
+  .menuBtn:active { transform: translateY(4px) !important; box-shadow: 0 2px 0 #0b0618 !important; }
+  #playBtn { background: #2fbf4f !important; }
+  #monsterBtn { background: #c0392b !important; }
+  .modBtn.on, .mapPick.on { background: #2fbf4f !important; }
+  .modBtn, .mapPick, #customCharBtn, #customMapBtn { font-size: 10px !important; width: 300px !important; }
+  .backFixed { font-size: 9px !important; padding: 10px 14px !important; }
+  .swatch { border-radius: 0 !important; border: 3px solid #0b0618 !important; }
+  .joy { border-radius: 0 !important; border: 4px solid #0b0618 !important; background: rgba(58,42,107,0.6) !important; }
+  .joy.on { background: rgba(255,225,74,0.6) !important; border-color: #ffe14a !important; }
+  #prev { border-radius: 0 !important; border: 4px solid #0b0618 !important; }
+  #msg { font-family: 'Press Start 2P', monospace !important; font-size: 20px !important; }
+  #combo { font-family: 'Press Start 2P', monospace !important; font-size: 14px !important; }
+  .menuBtn { width: 200px !important; padding: 10px 0 !important; font-size: 10px !important; margin: 6px 0 !important; }
+  .modBtn, .mapPick, #customCharBtn, #customMapBtn { width: 240px !important; font-size: 9px !important; }
+  .backFixed { width: auto !important; }
+  #menu { flex-direction: row !important; flex-wrap: wrap !important; align-content: center !important; justify-content: center !important; }
+  #menu .logo, #menu .sub { width: 100%; text-align: center; }
+  #menu .logo { margin-top: 36px !important; margin-bottom: 8px !important; }
+  #menu .sub { margin-bottom: 20px !important; }
+  #character { justify-content: flex-start !important; overflow-y: auto !important; padding: 64px 16px 32px !important; box-sizing: border-box; }
+  #character h2 { margin-top: 0 !important; }
+  #menu .menuBtn { width: 30vw !important; max-width: 150px; min-width: 0 !important; font-size: 8px !important; padding: 12px 0 !important; margin: 6px 4px !important; }
+  #chat { position: fixed; top: 64px; left: 8px; width: min(260px, 62vw); z-index: 9; font: 11px sans-serif; color: #fff; }
+  #chat[hidden] { display: none; }
+  #chatLog { max-height: 110px; overflow-y: auto; background: rgba(0,0,0,0.4); padding: 4px 6px; margin-bottom: 4px; }
+  #chatRow { display: flex; gap: 4px; }
+  #chatIn { flex: 1; font: 11px sans-serif; padding: 4px; border: 2px solid #0b0618; background: #fff; color: #000; }
+  #chatSend { font: 11px sans-serif; padding: 4px 8px; border: 2px solid #0b0618; background: #3a2a6b; color: #fff; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1 class="logo">ГОРИЛА ТЭК</h1>
+  <div class="sub">ОТТАЛКИВАЙСЯ РУКАМИ</div>
+  <button id="playBtn" class="menuBtn">ИГРАТЬ</button>
+  <button id="monsterBtn" class="menuBtn">МОНСТР</button>
+  <button id="mpBtn" class="menuBtn">МУЛЬТИПЛЕЕР</button>
+  <button id="charBtn" class="menuBtn">ПЕРСОНАЖ</button>
+  <button id="modsBtn" class="menuBtn">МОДЫ</button>
+  <button id="mapsBtn" class="menuBtn">КАРТЫ</button>
+  <button id="settingsBtn" class="menuBtn">НАСТРОЙКИ</button>
+</div>
+<div id="settings" class="hidden">
+  <h2>НАСТРОЙКИ</h2>
+  <label for="vol">ГРОМКОСТЬ</label>
+  <input type="range" id="vol" min="0" max="100" value="70">
+  <label for="fov">ОБЗОР: <span id="fovVal">70</span>°</label>
+  <input type="range" id="fov" min="50" max="100" value="70" style="width:240px; margin-bottom:40px;">
+  <label for="joySize">РАЗМЕР КНОПОК: <span id="joySizeVal">96</span></label>
+  <input type="range" id="joySize" min="60" max="160" value="96" style="width:240px; margin-bottom:24px;">
+  <label for="joyBottom">ВЫСОТА: <span id="joyBottomVal">6</span></label>
+  <input type="range" id="joyBottom" min="0" max="200" value="6" style="width:240px; margin-bottom:24px;">
+  <label for="joySide">ОТСТУП ОТ КРАЯ: <span id="joySideVal">16</span></label>
+  <input type="range" id="joySide" min="0" max="150" value="16" style="width:240px; margin-bottom:24px;">
+  <button id="swapBtn" class="menuBtn">ПОМЕНЯТЬ СТОРОНЫ</button>
+  <button id="backBtn" class="menuBtn">НАЗАД</button>
+</div>
+<div id="maps" class="hidden">
+  <h2>КАРТЫ</h2>
+  <button class="menuBtn mapPick" data-map="plaza">ПЛОЩАДКА</button>
+  <button class="menuBtn mapPick" data-map="jungle">ДЖУНГЛИ</button>
+  <button class="menuBtn mapPick" data-map="backrooms">БЕКРУМС</button>
+  <button class="menuBtn mapPick" data-map="custom">СВОЯ КАРТА</button>
+  <button id="mapsBack" class="menuBtn backFixed">ВЫЙТИ В МЕНЮ</button>
+</div>
+<div id="mods" class="hidden">
+  <h2>МОДЫ</h2>
+  <button class="menuBtn modBtn" data-mod="lowG" data-label="НИЗКАЯ ГРАВИТАЦИЯ">НИЗКАЯ ГРАВИТАЦИЯ: ВЫКЛ</button>
+  <button class="menuBtn modBtn" data-mod="strong" data-label="СИЛЬНЫЙ ТОЛЧОК">СИЛЬНЫЙ ТОЛЧОК: ВЫКЛ</button>
+  <button class="menuBtn modBtn" data-mod="bigHands" data-label="БОЛЬШИЕ РУКИ">БОЛЬШИЕ РУКИ: ВЫКЛ</button>
+  <button id="customCharBtn" class="menuBtn">СВОЙ ПЕРСОНАЖ (.glb)</button>
+  <button id="customMapBtn" class="menuBtn">СВОЯ КАРТА (.glb)</button>
+  <input type="file" id="charFile" accept=".glb" hidden>
+  <input type="file" id="mapFile" accept=".glb" hidden>
+  <button id="modsBack" class="menuBtn backFixed">ВЫЙТИ В МЕНЮ</button>
+</div>
+<div id="character" class="hidden">
+  <h2>ПЕРСОНАЖ</h2>
+  <canvas id="prev" width="260" height="300"></canvas>
+  <label>ЦВЕТ ГОРИЛЫ</label>
+  <div class="swatches" id="swatchGrid"></div>
+  <label>ЦВЕТ МОРДЫ</label>
+  <div class="swatches" id="muzzleGrid"></div>
+  <label>ЦВЕТ ГЛАЗ</label>
+  <div class="swatches" id="eyeGrid"></div>
+  <label>АКСЕССУАР</label>
+  <div class="swatches">
+    <button class="menuBtn accBtn" data-acc="none">НЕТ</button>
+    <button class="menuBtn accBtn" data-acc="crown">КОРОНА</button>
+    <button class="menuBtn accBtn" data-acc="band">БАНДАНА</button>
+  </div>
+  <label for="gSize">РАЗМЕР: <span id="gSizeVal">100</span>%</label>
+  <input type="range" id="gSize" min="80" max="130" value="100" style="width:240px; margin-bottom:24px;">
+  <button id="charBack" class="menuBtn backFixed">ВЫЙТИ В МЕНЮ</button>
+</div>
+<div class="joy" id="joyL"><div class="knob" id="kL"></div>ЛЕВАЯ</div>
+<div class="joy" id="joyR"><div class="knob" id="kR"></div>ПРАВАЯ</div>
+<div id="combo" style="position:fixed; top:24px; left:0; right:0; text-align:center; color:#ffd24a; font:900 28px sans-serif; text-shadow:0 3px 8px rgba(0,0,0,0.6); pointer-events:none;"></div>
+<div id="msg" style="position:fixed; top:40%; left:0; right:0; text-align:center; color:#ff5a1f; font:900 36px sans-serif; text-shadow:0 4px 12px rgba(0,0,0,0.7); pointer-events:none; opacity:0; transition:opacity .3s;"></div>
+<div id="chat" hidden>
+  <div id="chatLog"></div>
+  <div id="chatRow"><input id="chatIn" maxlength="120" placeholder="Сообщение..."><button id="chatSend">OK</button></div>
+</div>
+<div id="hintL">ЛЕВАЯ РУКА</div>
+<div id="hintR">ПРАВАЯ РУКА</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+// ---------- Рендерер и сцена ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8cbff2);
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 400);
+scene.add(camera);   // камера в сцене, чтобы к ней крепились руки
+
+// ---------- Свет ----------
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(20, 30, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -30;
+sun.shadow.camera.right = 30;
+sun.shadow.camera.top = 30;
+sun.shadow.camera.bottom = -30;
+scene.add(sun);
+
+// ---------- Мир ----------
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80),
+  new THREE.MeshStandardMaterial({ color: 0x4d8c4d })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.scale.set(2.75, 2.75, 1);   // 80 × 2.75 = 220 метров
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Коробки для коллизий: { min, max, climb }
+const boxes = [];
+const levelMeshes = [];
+const matCache = {};
+function matFor(color) {
+  if (!matCache[color]) matCache[color] = new THREE.MeshStandardMaterial({ color });
+  return matCache[color];
+}
+function addBox(pos, size, color, climb) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(size.x, size.y, size.z),
+    matFor(color)
+  );
+  mesh.position.copy(pos);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+  levelMeshes.push(mesh);
+  boxes.push({
+    min: pos.clone().sub(size.clone().multiplyScalar(0.5)),
+    max: pos.clone().add(size.clone().multiplyScalar(0.5)),
+    climb: !!climb
+  });
+}
+// Макеты карт: x, y, z, ширина, высота, глубина, цвет, можно ли лезть по стене
+const LEVEL_STYLE = {
+  plaza: { ground: 0x4d8c4d, sky: 0x8cbff2, spawn: [0, -8] },
+  jungle: { ground: 0x3a5a2a, sky: 0x6fa84f, spawn: [0, -8] },
+  backrooms: { ground: 0xb8a350, sky: 0xd9c86a, spawn: [-9, -9] }
+};
+const LAYOUTS = {
+  plaza: [
+    [0, 4, 10, 12, 8, 1, 0x7a4d33, true],
+    [-6, 2, -3, 4, 4, 4, 0x999999, false],
+    [4, 5, -2, 4, 2, 4, 0x999999, false],
+    [4, 2.5, 4, 3, 5, 3, 0x8080b3, false]
+  ],
+  backrooms: [
+    // внешние стены (по ним можно лезть)
+    [0, 2, -12, 24, 4, 0.5, 0xd9c86a, true],
+    [0, 2, 12, 24, 4, 0.5, 0xd9c86a, true],
+    [-12, 2, 0, 0.5, 4, 24, 0xd9c86a, true],
+    [12, 2, 0, 0.5, 4, 24, 0xd9c86a, true],
+    // внутренний лабиринт
+    [-6, 2, -6, 8, 4, 0.5, 0xd9c86a, false],
+    [4, 2, -4, 0.5, 4, 8, 0xd9c86a, false],
+    [-3, 2, 2, 0.5, 4, 8, 0xd9c86a, false],
+    [6, 2, 6, 8, 4, 0.5, 0xd9c86a, false],
+    [-8, 2, 8, 0.5, 4, 6, 0xd9c86a, false],
+    [0, 2, -9, 0.5, 4, 6, 0xd9c86a, false],
+    [9, 2, -9, 0.5, 4, 4, 0xd9c86a, false],
+    // низкие платформы для прыжков
+    [-2, 0.5, 9, 4, 1, 4, 0xa89040, false],
+    [8, 0.75, 1, 3, 1.5, 3, 0xa89040, false]
+  ],
+  jungle: [
+    [0, 5, 12, 14, 10, 1, 0x3d6b2a, true],
+    [-5, 1.5, -4, 3, 3, 3, 0x6b4a2a, false],
+    [3, 3.5, -6, 3, 7, 3, 0x6b4a2a, false],
+    [-1, 6, 2, 5, 1, 5, 0x4f8a3a, false],
+    [8, 2, 5, 4, 4, 4, 0x6b4a2a, false]
+  ]
+};
+// Генератор лабиринта: клетки обходятся случайно, стены между ними остаются или убираются
+const BR_N = 25, BR_CELL = 8, BR_OFF = -BR_N * BR_CELL / 2;   // 200 × 200 метров
+function makeBackrooms() {
+  const N = BR_N;
+  const visited = [], wN = [], wW = [];
+  for (let i = 0; i < N; i++) {
+    visited.push(new Array(N).fill(false));
+    wN.push(new Array(N).fill(true));   // стена к северу от клетки (x, z)
+    wW.push(new Array(N).fill(true));   // стена к западу от клетки (x, z)
+  }
+  const stack = [[0, 0]];
+  visited[0][0] = true;
+  while (stack.length) {
+    const [x, z] = stack[stack.length - 1];
+    const nb = [];
+    if (z > 0 && !visited[z - 1][x]) nb.push([x, z - 1, "n"]);
+    if (z < N - 1 && !visited[z + 1][x]) nb.push([x, z + 1, "s"]);
+    if (x > 0 && !visited[z][x - 1]) nb.push([x - 1, z, "w"]);
+    if (x < N - 1 && !visited[z][x + 1]) nb.push([x + 1, z, "e"]);
+    if (!nb.length) { stack.pop(); continue; }
+    const [nx, nz, dir] = nb[Math.floor(Math.random() * nb.length)];
+    if (dir === "n") wN[z][x] = false;
+    if (dir === "s") wN[nz][nx] = false;
+    if (dir === "w") wW[z][x] = false;
+    if (dir === "e") wW[nz][nx] = false;
+    visited[nz][nx] = true;
+    stack.push([nx, nz]);
+  }
+
+  const T = 0.6, H = 12, color = 0xd9c86a;
+  const cxOf = x => BR_OFF + x * BR_CELL + BR_CELL / 2;
+  const czOf = z => BR_OFF + z * BR_CELL + BR_CELL / 2;
+  const out = [];
+  for (let z = 0; z < N; z++) {
+    for (let x = 0; x < N; x++) {
+      if (wN[z][x]) out.push([cxOf(x), H / 2, BR_OFF + z * BR_CELL, BR_CELL, H, T, color, z === 0]);
+      if (wW[z][x]) out.push([BR_OFF + x * BR_CELL, H / 2, czOf(z), T, H, BR_CELL, color, x === 0]);
+    }
+  }
+  // южная и восточная внешние стены
+  for (let x = 0; x < N; x++) out.push([cxOf(x), H / 2, BR_OFF + N * BR_CELL, BR_CELL, H, T, color, true]);
+  for (let z = 0; z < N; z++) out.push([BR_OFF + N * BR_CELL, H / 2, czOf(z), T, H, BR_CELL, color, true]);
+  // низкие ящики для прыжков, не у старта
+  for (let i = 0; i < 60; i++) {
+    const x = 1 + Math.floor(Math.random() * (N - 2));
+    const z = 1 + Math.floor(Math.random() * (N - 2));
+    out.push([cxOf(x), 0.6, czOf(z), 3, 1.2, 3, 0xa89040, false]);
+  }
+  return out;
+}
+LAYOUTS.backrooms = makeBackrooms();
+LEVEL_STYLE.backrooms.spawn = [BR_OFF + BR_CELL / 2, BR_OFF + BR_CELL / 2];
+
+// Коллизии по каждой коробке, а визуал: один меш на цвет
+function buildMerged(entries) {
+  const byColor = {};
+  for (const [x, y, z, w, h, d, c, climb] of entries) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    g.translate(x, y, z);
+    (byColor[c] ||= []).push(g);
+    boxes.push({
+      min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2),
+      max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2),
+      climb: !!climb
+    });
+  }
+  for (const c in byColor) {
+    const merged = mergeGeometries(byColor[c]);
+    const mesh = new THREE.Mesh(merged, matFor(Number(c)));
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    levelMeshes.push(mesh);
+    byColor[c].forEach(g => g.dispose());
+  }
+}
+
+let currentLevel = null;
+function loadLevel(id) {
+  for (const m of levelMeshes) scene.remove(m);
+  levelMeshes.length = 0;
+  boxes.length = 0;
+  if (id === "backrooms") {
+    buildMerged(LAYOUTS[id]);
+  } else {
+    for (const [x, y, z, w, h, d, c, climb] of LAYOUTS[id]) {
+      addBox(new THREE.Vector3(x, y, z), new THREE.Vector3(w, h, d), c, climb);
+    }
+  }
+  currentLevel = id;
+  const st = LEVEL_STYLE[id];
+  ground.material.color.setHex(st.ground);
+  scene.background.setHex(st.sky);
+  pos.set(st.spawn[0], 0, st.spawn[1]);
+  vel.set(0, 0, 0);
+  grounded = false;
+}
+
+// ---------- Персонаж ----------
+const PR = 0.5;   // радиус
+const PH = 2;     // высота
+const pos = new THREE.Vector3(0, 0, -8);   // точка на ногах
+const vel = new THREE.Vector3(0, 0, 0);    // скорость тела
+let grounded = false;
+loadLevel("plaza");
+
+// ---------- Взгляд ----------
+let yaw = Math.PI;        // поворот влево-вправо
+let lookPitch = 0;        // наклон вверх-вниз, положительное = вверх
+const EYE_HEIGHT = PH * 0.9;
+const LOOK_SENS = 0.006;  // радиан на пиксель свайпа
+
+function updateCamera() {
+  camera.position.set(pos.x, pos.y + EYE_HEIGHT, pos.z);
+  const dir = new THREE.Vector3(
+    -Math.sin(yaw) * Math.cos(lookPitch),
+    Math.sin(lookPitch),
+    -Math.cos(yaw) * Math.cos(lookPitch)
+  );
+  camera.lookAt(camera.position.clone().add(dir));
+}
+
+// ---------- Руки в поле зрения ----------
+const armMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.85 });
+const handMat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.85 });
+const jointMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.85 });
+
+// Сегменты руки: толще у плеча, тоньше у запястья; ось вдоль Z
+const segGeo = new THREE.CylinderGeometry(0.075, 0.06, 1, 12);
+segGeo.rotateX(Math.PI / 2);
+const jointGeo = new THREE.SphereGeometry(0.075, 12, 10);
+// Кисть-варежка: широкая и плоская, как у гориллы в Gorilla Tag
+const handGeo = new THREE.SphereGeometry(0.13, 14, 12);
+
+const SHOULDER_Y = -0.35;
+const SHOULDER_Z = -0.4;
+
+function makeArm(side) {
+  const rig = {
+    side,
+    // Текущее положение кисти и её скорость (для пружинной анимации)
+    pos: new THREE.Vector3(side * 0.35, -0.5, -0.6),
+    vel: new THREE.Vector3(0, 0, 0),
+    upper: new THREE.Mesh(segGeo, armMat),
+    fore: new THREE.Mesh(segGeo, armMat),
+    elbow: new THREE.Mesh(jointGeo, jointMat),
+    hand: new THREE.Mesh(handGeo, handMat),
+    grip: 0    // 0 — открытая ладонь, 1 — сжатый кулак при упоре
+  };
+  camera.add(rig.upper, rig.fore, rig.elbow, rig.hand);
+  return rig;
+}
+const armL = makeArm(-1);
+const armR = makeArm(1);
+
+// Ставит сегмент между точками a и b
+const _d = new THREE.Vector3();
+const _z = new THREE.Vector3(0, 0, 1);
+function placeSegment(mesh, a, b, thickness) {
+  _d.copy(b).sub(a);
+  const len = _d.length();
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(_z, _d.normalize());
+  mesh.scale.set(thickness, thickness, len);
+}
+
+let armTime = 0;
+function updateArms(touching, dt) {
+  armTime += dt;
+  for (const [rig, hand] of [[armL, handL], [armR, handR]]) {
+    const planted = hand.active && touching;
+
+    // Цель кисти: при упоре рука уходит вперёд-вниз, в покое чуть покачивается
+    let tx, ty, tz;
+    if (planted) {
+      tx = rig.side * 0.3 + hand.x * 0.2;
+      ty = -0.7;
+      tz = -0.9;
+    } else if (hand.active) {
+      // В воздухе рука тянется вперёд и в сторону: руки заметно длиннее
+      tx = rig.side * 0.4 + hand.x * 0.6;
+      ty = -0.45 + hand.y * 0.5;
+      tz = -1.2;
+    } else {
+      tx = rig.side * 0.35;
+      ty = -0.5 + Math.sin(armTime * 2 + rig.side) * 0.012;
+      tz = -0.6;
+    }
+
+    // Пружина: рука плавно догоняет цель с небольшим перелётом
+    const K = 180, D = 16;
+    rig.vel.x += ((tx - rig.pos.x) * K - rig.vel.x * D) * dt;
+    rig.vel.y += ((ty - rig.pos.y) * K - rig.vel.y * D) * dt;
+    rig.vel.z += ((tz - rig.pos.z) * K - rig.vel.z * D) * dt;
+    rig.pos.addScaledVector(rig.vel, dt);
+
+    // Кулак: при упоре пальцы сжимаются
+    rig.grip += ((planted ? 1 : 0) - rig.grip) * Math.min(1, dt * 12);
+
+    // Кости: плечо -> локоть -> кисть
+    const shoulder = new THREE.Vector3(rig.side * 0.3, SHOULDER_Y, SHOULDER_Z);
+    const elbow = shoulder.clone()
+      .add(new THREE.Vector3(rig.side * 0.15, -0.2, 0.05))
+      .lerp(rig.pos, 0.5);
+    elbow.y -= 0.12 * (1 - rig.grip);   // локоть опускается в покое
+
+    placeSegment(rig.upper, shoulder, elbow, 1);
+    placeSegment(rig.fore, elbow, rig.pos, 1);
+    rig.elbow.position.copy(elbow);
+    rig.elbow.visible = false;   // в Gorilla Tag локтевого сустава не видно
+
+    // Кисть: в покое овальная, при упоре сжимается в кулак
+    rig.hand.position.copy(rig.pos);
+    const sq = 1 - rig.grip * 0.25;
+    const bs = mods.bigHands ? 1.6 : 1;
+    rig.hand.scale.set((1.1 + rig.grip * 0.1) * sq * bs, 0.75 * sq * bs, 1.0 * sq * bs);
+  }
+}
+
+// ---------- Ввод (джойстики = руки) ----------
+const handL = { active: false, x: 0, y: 0 };
+const handR = { active: false, x: 0, y: 0 };
+
+const IMP = 10;        // сила импульса при отпускании руки
+const MAX_SPEED = 20;
+const PUSH_DIR = -1;   // -1: стик вперёд двигает вперёд; 1: наоборот
+
+function setupHand(joyId, knobId, hand) {
+  const joy = document.getElementById(joyId);
+  const knob = document.getElementById(knobId);
+  const MAX = 36;
+  let id = null;
+  let cx = 0, cy = 0;
+
+  function reset() {
+    // В момент отпускания запоминаем жест: им задаётся толчок от поверхности
+    if (hand.active) {
+      // Заряд: от 0.25 (быстрое нажатие) до 1 (держал дольше 0.7 с)
+      const charge = Math.min(1, Math.max(0.5, (performance.now() - hand.pressT) / 700));
+      if (Math.hypot(hand.x, hand.y) > 0.2) {
+        hand.releaseX = hand.x;   // свайп задаёт направление и силу
+        hand.releaseY = hand.y;
+      } else {
+        hand.releaseX = 0;        // просто нажал: толчок вперёд по взгляду
+        hand.releaseY = charge;
+      }
+      hand.released = true;
+    }
+    id = null;
+    hand.active = false;
+    hand.x = 0; hand.y = 0;
+    knob.style.transform = "translate(0px, 0px)";
+    joy.classList.remove("on");
+  }
+  joy.addEventListener("pointerdown", e => {
+    if (id !== null) return;
+    id = e.pointerId;
+    hand.active = true;
+    // Точка нажатия — центр отсчёта: свайп от неё задаёт силу толчка
+    cx = e.clientX;
+    cy = e.clientY;
+    hand.pressT = performance.now();   // сила толчка зависит от того, сколько держишь
+    joy.classList.add("on");
+    e.preventDefault();
+  });
+  window.addEventListener("pointermove", e => {
+    if (e.pointerId !== id) return;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const d = Math.hypot(dx, dy);
+    if (d > MAX) { dx = dx / d * MAX; dy = dy / d * MAX; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    hand.x = dx / MAX;
+    hand.y = -dy / MAX;   // вверх = вперёд
+  });
+  window.addEventListener("pointerup", e => { if (e.pointerId === id) reset(); });
+  window.addEventListener("pointercancel", e => { if (e.pointerId === id) reset(); });
+}
+setupHand("joyL", "kL", handL);
+setupHand("joyR", "kR", handR);
+
+// ---------- Меню ----------
+// ---------- Режим МОНСТР: лавовая горила ----------
+let monsterMode = false;
+let catchCooldown = 0;
+const lavaMat = new THREE.MeshStandardMaterial({ color: 0xff4a00, emissive: 0xff2200, emissiveIntensity: 1.2, roughness: 0.6 });
+const eyeGlow = new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffe066, emissiveIntensity: 2 });
+const monster = new THREE.Group();
+{
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 18), lavaMat);
+  torso.scale.set(1, 1.1, 0.85);
+  torso.position.y = 1.0;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), lavaMat);
+  head.position.y = 2.0;
+  monster.add(torso, head);
+  for (const sx of [-0.13, 0.13]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), eyeGlow);
+    eye.position.set(sx, 2.08, 0.36);
+    monster.add(eye);
+  }
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 1.4, 14), lavaMat);
+    arm.position.set(side * 0.9, 1.0, 0);
+    arm.rotation.z = side * 0.35;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), lavaMat);
+    hand.scale.set(1, 0.8, 1.1);
+    hand.position.set(side * 1.12, 0.2, 0.1);
+    monster.add(arm, hand);
+  }
+}
+monster.visible = false;
+scene.add(monster);
+const monPos = new THREE.Vector3(10, 0, 10);
+const MON_SPEED = 4.2;   // чуть медленнее игрока на разгоне, но гонится постоянно
+
+function showMsg(text) {
+  const el = document.getElementById("msg");
+  el.textContent = text;
+  el.style.opacity = 1;
+  setTimeout(() => { el.style.opacity = 0; }, 1500);
+}
+
+function caughtByMonster() {
+  if (catchCooldown > 0) return;
+  showMsg("ТЕБЯ ПОЙМАЛИ!");
+  catchCooldown = 2;
+  const sp = LEVEL_STYLE[currentLevel].spawn;
+  pos.set(sp[0], 0, sp[1]);
+  vel.set(0, 0, 0);
+  grounded = false;
+  monPos.set(pos.x + 10, 0, pos.z + 10);   // монстр появляется подальше от старта
+  monY = 0;
+  monVel.set(0, 0, 0);
+  monSpeed = 3;
+  monGrounded = true;
+}
+
+// Физика монстра: разгон, прыжки и падение как у игрока
+const monVel = new THREE.Vector3();
+let monY = 0, monGrounded = true, monSpeed = 3;
+const MON_MAX = 9, MON_ACC = 2.5, MON_JUMP = 9;
+
+function updateMonster(dt) {
+  if (!monsterMode) { monster.visible = false; return; }
+  monster.visible = true;
+  if (catchCooldown > 0) catchCooldown -= dt;
+
+  const dx = pos.x - monPos.x, dz = pos.z - monPos.z;
+  const d = Math.hypot(dx, dz);
+  const ux = d > 0.01 ? dx / d : 0, uz = d > 0.01 ? dz / d : 0;
+
+  // Разгон: скорость растёт, пока монстр гонится
+  if (d > 0.01) {
+    monSpeed = Math.min(MON_MAX, monSpeed + MON_ACC * dt);
+    monVel.x += (ux * monSpeed - monVel.x) * Math.min(1, dt * 3);
+    monVel.z += (uz * monSpeed - monVel.z) * Math.min(1, dt * 3);
+  } else {
+    monVel.x *= 0.9;
+    monVel.z *= 0.9;
+  }
+
+  // Прыжок: впереди препятствие или игрок выше
+  if (monGrounded && d > 0.01) {
+    const ahead = new THREE.Vector3(monPos.x + ux * 1.2, monY + 0.5, monPos.z + uz * 1.2);
+    const blocked = hitBox(ahead) !== null;
+    if (blocked || pos.y > monY + 1.2) {
+      monVel.y = MON_JUMP;
+      monGrounded = false;
+    }
+  }
+
+  // Гравитация
+  monVel.y -= GRAVITY * dt;
+
+  // Горизонталь с коллизиями по коробкам
+  const probe = () => new THREE.Vector3(monPos.x, monY, monPos.z);
+  monPos.x += monVel.x * dt;
+  if (hitBox(probe())) { monPos.x -= monVel.x * dt; monVel.x = 0; }
+  monPos.z += monVel.z * dt;
+  if (hitBox(probe())) { monPos.z -= monVel.z * dt; monVel.z = 0; }
+
+  // Вертикаль: падение на коробку или на пол, удар головой
+  monY += monVel.y * dt;
+  const hb = hitBox(probe());
+  if (hb) {
+    if (monVel.y <= 0) { monY = hb.max.y; monGrounded = true; }
+    else { monY = hb.min.y - PH; }
+    monVel.y = 0;
+  } else {
+    monGrounded = false;
+  }
+  if (monY <= 0) { monY = 0; monVel.y = 0; monGrounded = true; }
+
+  monster.position.set(monPos.x, monY, monPos.z);
+  monster.rotation.y = Math.atan2(dx, dz);
+  if (d < 1.1 && Math.abs(monY - pos.y) < 2) caughtByMonster();
+}
+
+document.getElementById("monsterBtn").addEventListener("click", () => {
+  ensureAudio();
+  monsterMode = true;
+  started = true;
+  monPos.set(pos.x + 10, 0, pos.z + 10);
+  document.getElementById("menu").classList.add("hidden");
+  showMsg("БЕГИ!");
+});
+
+// ---------- Мультиплеер ----------
+const SERVER_URL = "wss://gorilla-server-h3xx.onrender.com";
+let mpWs = null, mpMode = false, mpLastSend = 0, mpId = null;
+let myMonster = false, mpCatchCool = 0;
+const remotes = new Map();   // id -> объект игрока
+
+function makeRemote(hex, name) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.9 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), mat);
+  torso.scale.set(1, 1.1, 0.85);
+  torso.position.y = 1.0;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), mat);
+  head.position.y = 2.0;
+  g.add(torso, head);
+  scene.add(g);
+  return { g, mat, name: name || "Горила", monster: false, x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0 };
+}
+
+function addRemote(id, color, name) {
+  if (remotes.has(id)) {
+    const r = remotes.get(id);
+    if (name) r.name = name;
+    return r;
+  }
+  const r = makeRemote(color || 0x1a1a1c, name);
+  remotes.set(id, r);
+  return r;
+}
+
+function setRemoteMonster(r, on) {
+  r.monster = on;
+  r.g.traverse(o => { if (o.isMesh) o.material = on ? lavaMat : r.mat; });
+}
+
+function removeRemote(id) {
+  const r = remotes.get(id);
+  if (r) { scene.remove(r.g); remotes.delete(id); }
+}
+
+function mpSend(obj) {
+  if (mpWs && mpWs.readyState === 1) mpWs.send(JSON.stringify(obj));
+}
+
+function appendChat(name, text) {
+  const log = document.getElementById("chatLog");
+  const row = document.createElement("div");
+  const b = document.createElement("b");
+  b.textContent = name + ": ";
+  row.appendChild(b);
+  row.appendChild(document.createTextNode(text));
+  log.appendChild(row);
+  while (log.children.length > 30) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+
+function mpStart(m) {
+  mpMode = true;
+  monsterMode = false;
+  started = true;
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("chat").hidden = false;
+  ensureAudio();
+  showMsg(m.monsterRoom ? "РЕЖИМ МОНСТР" : "КОМНАТА " + m.code);
+}
+
+function handleMp(m) {
+  if (m.type === "error") return alert(m.text);
+  if (m.type === "joined") {
+    mpId = m.id;
+    mpStart(m);
+    for (const p of m.players) addRemote(p.id, p.color, p.name);
+  } else if (m.type === "joined_player") {
+    addRemote(m.id, m.color, m.name);
+  } else if (m.type === "left") {
+    removeRemote(m.id);
+  } else if (m.type === "state") {
+    const r = addRemote(m.id, m.color);
+    r.tx = m.x; r.ty = m.y; r.tz = m.z; r.tyaw = m.yaw;
+  } else if (m.type === "role") {
+    if (m.id === mpId) {
+      myMonster = m.monster;
+      showMsg(myMonster ? "ТЫ МОНСТР, ДОГОНИ!" : "ТЫ ЧЕЛОВЕК, БЕГИ!");
+    } else {
+      setRemoteMonster(addRemote(m.id), m.monster);
+    }
+  } else if (m.type === "chat") {
+    appendChat(m.name, m.text);
+  }
+}
+
+function mpConnect(onOpen) {
+  mpWs = new WebSocket(SERVER_URL);
+  mpWs.onopen = onOpen;
+  mpWs.onmessage = e => handleMp(JSON.parse(e.data));
+  mpWs.onerror = () => alert("Не удалось подключиться к серверу. Попробуй через минуту, сервер просыпается.");
+}
+
+function sendChat() {
+  const inp = document.getElementById("chatIn");
+  const t = inp.value.trim();
+  if (!t) return;
+  mpSend({ type: "chat", text: t });
+  inp.value = "";
+}
+document.getElementById("chatSend").addEventListener("click", sendChat);
+document.getElementById("chatIn").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendChat();
+  e.stopPropagation();
+});
+
+document.getElementById("mpBtn").addEventListener("click", () => {
+  const choice = prompt("1 — публичная комната\n2 — создать приватную (с паролем)\n3 — войти по коду\n4 — режим МОНСТР", "1");
+  if (!choice) return;
+  mpConnect(() => {
+    const name = "Горила";
+    if (choice === "1") {
+      mpSend({ type: "join", code: "PUBLIC", name, color: myColor });
+    } else if (choice === "4") {
+      mpSend({ type: "join", code: "MONSTER", name, color: myColor });
+    } else if (choice === "2") {
+      const p = prompt("Пароль для комнаты");
+      if (!p) return mpWs.close();
+      mpSend({ type: "create", password: p, name, color: myColor });
+    } else {
+      const code = (prompt("Код комнаты") || "").toUpperCase();
+      const p = prompt("Пароль (если пароля нет, оставь пусто)") || "";
+      mpSend({ type: "join", code, password: p, name, color: myColor });
+    }
+  });
+});
+
+let started = false;
+
+// ---------- Звук ----------
+let audioCtx = null, masterGain = null, noiseBuf = null;
+let volume = 0.7;   // 0..1, меняется в настройках
+function ensureAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return;
+  }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = volume;
+  masterGain.connect(audioCtx.destination);
+  // Короткий шум с затуханием: основа звука толчка
+  const len = Math.floor(audioCtx.sampleRate * 0.25);
+  noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+}
+function playPush(strength) {
+  if (!audioCtx || volume <= 0) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = noiseBuf;
+  const filt = audioCtx.createBiquadFilter();
+  filt.type = "lowpass";
+  filt.frequency.value = 600 + 900 * strength;
+  const g = audioCtx.createGain();
+  g.gain.value = 0.3 + 0.5 * strength;
+  src.connect(filt);
+  filt.connect(g);
+  g.connect(masterGain);
+  src.start();
+}
+
+document.getElementById("playBtn").addEventListener("click", () => {
+  ensureAudio();
+  started = true;
+  document.getElementById("menu").classList.add("hidden");
+});
+
+// ---------- Настройки ----------
+const settingsEl = document.getElementById("settings");
+document.getElementById("settingsBtn").addEventListener("click", () => {
+  document.getElementById("menu").classList.add("hidden");
+  settingsEl.classList.remove("hidden");
+});
+document.getElementById("backBtn").addEventListener("click", () => {
+  settingsEl.classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+});
+document.getElementById("vol").addEventListener("input", e => {
+  volume = e.target.value / 100;
+  if (masterGain) masterGain.gain.value = volume;
+});
+// ---------- Персонаж ----------
+// Общий цвет гориллы: применяется к превью и к рукам в игре
+let myColor = 0x1a1a1c;
+function applyColor(hex) {
+  myColor = hex;
+  armMat.color.setHex(hex);
+  handMat.color.setHex(hex);
+  handMat.color.multiplyScalar(0.7);   // кисти чуть темнее предплечий
+  furPrev.color.setHex(hex);
+  handPrev.color.setHex(hex);
+  handPrev.color.multiplyScalar(0.7);
+}
+
+// Превью гориллы в меню персонажа: отдельная маленькая сцена
+const prevRenderer = new THREE.WebGLRenderer({ canvas: document.getElementById("prev"), antialias: true, alpha: true });
+prevRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+prevRenderer.setSize(260, 300, false);
+const prevScene = new THREE.Scene();
+const prevCam = new THREE.PerspectiveCamera(40, 260 / 300, 0.1, 50);
+prevCam.position.set(0, 1.4, 5.2);
+prevCam.lookAt(0, 1.2, 0);
+prevScene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const prevLight = new THREE.DirectionalLight(0xffffff, 1.2);
+prevLight.position.set(3, 5, 4);
+prevScene.add(prevLight);
+
+const furPrev = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.9 });
+const handPrev = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 0.9 });
+const faceMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.9 });
+const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+const gorillaPreview = new THREE.Group();
+const torso = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 18), furPrev);
+torso.scale.set(1, 1.1, 0.85);
+torso.position.y = 1.0;
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), furPrev);
+head.position.y = 2.0;
+const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14), faceMat);
+muzzle.scale.set(1, 0.8, 0.6);
+muzzle.position.set(0, 1.92, 0.36);
+gorillaPreview.add(torso, head, muzzle);
+for (const sx of [-0.13, 0.13]) {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), eyeMat);
+  eye.position.set(sx, 2.08, 0.36);
+  gorillaPreview.add(eye);
+}
+for (const side of [-1, 1]) {
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 1.4, 14), furPrev);
+  arm.position.set(side * 0.9, 1.0, 0);
+  arm.rotation.z = side * 0.35;
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), handPrev);
+  hand.scale.set(1, 0.8, 1.1);
+  hand.position.set(side * 1.12, 0.2, 0.1);
+  gorillaPreview.add(arm, hand);
+}
+prevScene.add(gorillaPreview);
+
+function previewLoop() {
+  gorillaPreview.rotation.y += 0.01;   // медленно вращаем модель
+  prevRenderer.render(prevScene, prevCam);
+  requestAnimationFrame(previewLoop);
+}
+previewLoop();
+
+// ---------- Моды ----------
+const mods = { lowG: false, strong: false, bigHands: false };
+const modsEl = document.getElementById("mods");
+document.getElementById("modsBtn").addEventListener("click", () => {
+  document.getElementById("menu").classList.add("hidden");
+  modsEl.classList.remove("hidden");
+});
+document.getElementById("modsBack").addEventListener("click", () => {
+  modsEl.classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+});
+document.querySelectorAll(".modBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const k = btn.dataset.mod;
+    mods[k] = !mods[k];
+    btn.classList.toggle("on", mods[k]);
+    btn.textContent = btn.dataset.label + ": " + (mods[k] ? "ВКЛ" : "ВЫКЛ");
+  });
+});
+
+// ---------- Коллизии своей карты (лучи по мешам модели) ----------
+let customMeshes = [];
+const _ray = new THREE.Raycaster();
+const _down = new THREE.Vector3(0, -1, 0);
+
+function meshesOf(obj) {
+  const list = [];
+  obj.traverse(o => { if (o.isMesh) list.push(o); });
+  return list;
+}
+
+// Включает свою карту: убирает встроенные коробки и ставит коллизии по мешам
+function activateCustomMap() {
+  for (const m of levelMeshes) scene.remove(m);
+  levelMeshes.length = 0;
+  boxes.length = 0;
+  scene.add(customMap);
+  customMeshes = meshesOf(customMap);
+}
+
+// Высота пола под ногами игрока или null, если пола рядом нет
+function mapFloorBelow(p) {
+  _ray.set(new THREE.Vector3(p.x, p.y + 1.0, p.z), _down);
+  _ray.far = 1.3;
+  const hits = _ray.intersectObjects(customMeshes, false);
+  return hits.length ? hits[0].point.y : null;
+}
+
+// Есть ли стена прямо по направлению движения (dx, dz) на уровне корпуса
+function wallBlocks(p, dx, dz) {
+  _ray.set(new THREE.Vector3(p.x, p.y + PH * 0.5, p.z), new THREE.Vector3(dx, 0, dz).normalize());
+  _ray.far = PR + 0.1;
+  return _ray.intersectObjects(customMeshes, false).length > 0;
+}
+
+// ---------- Загрузка своих .glb ----------
+const gltfLoader = new GLTFLoader();
+let customChar = null, customMap = null;
+
+// Подгоняет модель под нужную высоту и ставит её ногами на пол
+function fitTo(obj, height) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const s = height / (box.getSize(new THREE.Vector3()).y || 1);
+  obj.scale.setScalar(s);
+  box.setFromObject(obj);
+  const c = box.getCenter(new THREE.Vector3());
+  obj.position.x -= c.x;
+  obj.position.z -= c.z;
+  obj.position.y -= box.min.y;
+}
+
+const GLB_MAX_CHAR = 3 * 1024 * 1024;    // персонаж: 3 МБ
+const GLB_MAX_MAP = 15 * 1024 * 1024;   // карта: 15 МБ
+
+function loadGlb(file, onLoad, maxBytes) {
+  if (file.size > maxBytes) {
+    alert("Файл слишком большой: " + (file.size / 1024 / 1024).toFixed(1) + " МБ. Лимит " + (maxBytes / 1024 / 1024) + " МБ.");
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  gltfLoader.load(url, gltf => {
+    URL.revokeObjectURL(url);
+    onLoad(gltf.scene);
+  }, undefined, err => alert("Не удалось открыть файл: " + (err.message || err)));
+}
+
+document.getElementById("customCharBtn").addEventListener("click", () => document.getElementById("charFile").click());
+document.getElementById("customMapBtn").addEventListener("click", () => document.getElementById("mapFile").click());
+
+document.getElementById("charFile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  loadGlb(f, model => {
+    if (customChar) prevScene.remove(customChar);
+    fitTo(model, 2.4);
+    customChar = model;
+    gorillaPreview.visible = false;   // показываем свою модель вместо гориллы
+    prevScene.add(model);
+  }, GLB_MAX_CHAR);
+  e.target.value = "";
+});
+
+document.getElementById("mapFile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  loadGlb(f, model => {
+    if (customMap) scene.remove(customMap);
+    customMap = model;
+    activateCustomMap();
+  }, GLB_MAX_MAP);
+  e.target.value = "";
+});
+
+// ---------- Карты ----------
+const mapsEl = document.getElementById("maps");
+document.getElementById("mapsBtn").addEventListener("click", () => {
+  document.getElementById("menu").classList.add("hidden");
+  mapsEl.classList.remove("hidden");
+});
+document.getElementById("mapsBack").addEventListener("click", () => {
+  mapsEl.classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+});
+function markMap(id) {
+  document.querySelectorAll(".mapPick").forEach(b => b.classList.toggle("on", b.dataset.map === id));
+}
+document.querySelectorAll(".mapPick").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.map;
+    if (id === "custom") {
+      if (!customMap) { alert("Сначала загрузи свою карту в МОДАХ"); return; }
+      activateCustomMap();
+    } else {
+      if (customMap) scene.remove(customMap);
+      customMeshes = [];
+      if (id === "backrooms") LAYOUTS.backrooms = makeBackrooms();   // новый лабиринт при каждом выборе
+      loadLevel(id);
+    }
+    markMap(id);
+  });
+});
+
+// ---------- Кастомизация лица и аксессуаров ----------
+const accCrown = new THREE.Mesh(
+  new THREE.TorusGeometry(0.36, 0.05, 8, 24),
+  new THREE.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.6, roughness: 0.3 })
+);
+accCrown.rotation.x = Math.PI / 2;
+accCrown.position.set(0, 2.5, 0);
+const accBand = new THREE.Mesh(
+  new THREE.TorusGeometry(0.43, 0.08, 8, 24),
+  new THREE.MeshStandardMaterial({ color: 0xc0392b })
+);
+accBand.rotation.x = Math.PI / 2;
+accBand.position.set(0, 2.2, 0);
+accCrown.visible = false;
+accBand.visible = false;
+gorillaPreview.add(accCrown, accBand);
+
+const MUZZLES = [0x3a3a3e, 0x6b4a2a, 0xb8a080, 0xe0c0a0, 0x6b2030];
+const EYES = [0xffffff, 0xffe066, 0x66e0ff, 0xff4040];
+
+function fillGrid(id, colors, onPick) {
+  const g = document.getElementById(id);
+  for (const hex of colors) {
+    const b = document.createElement("button");
+    b.className = "swatch";
+    b.style.background = "#" + hex.toString(16).padStart(6, "0");
+    b.addEventListener("click", () => onPick(hex));
+    g.appendChild(b);
+  }
+}
+fillGrid("muzzleGrid", MUZZLES, hex => faceMat.color.setHex(hex));
+fillGrid("eyeGrid", EYES, hex => eyeMat.color.setHex(hex));
+
+document.querySelectorAll(".accBtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    accCrown.visible = btn.dataset.acc === "crown";
+    accBand.visible = btn.dataset.acc === "band";
+  });
+});
+
+document.getElementById("gSize").addEventListener("input", e => {
+  gorillaPreview.scale.setScalar(Number(e.target.value) / 100);
+  document.getElementById("gSizeVal").textContent = e.target.value;
+});
+
+const charEl = document.getElementById("character");
+document.getElementById("charBtn").addEventListener("click", () => {
+  document.getElementById("menu").classList.add("hidden");
+  charEl.classList.remove("hidden");
+});
+document.getElementById("charBack").addEventListener("click", () => {
+  charEl.classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+});
+// 50 цветов: 40 оттенков радуги и 10 серых/коричневых тонов
+const PALETTE = [];
+for (let i = 0; i < 40; i++) {
+  PALETTE.push(new THREE.Color().setHSL(i / 40, 0.5, 0.35).getHex());
+}
+for (let i = 0; i < 10; i++) {
+  const v = Math.round(0.08 + (i / 9) * 0.8 * 255);   // от почти чёрного до светло-серого
+  PALETTE.push((v << 16) | (v << 8) | v);
+}
+const grid = document.getElementById("swatchGrid");
+for (const hex of PALETTE) {
+  const btn = document.createElement("button");
+  btn.className = "swatch";
+  btn.style.background = "#" + hex.toString(16).padStart(6, "0");
+  btn.addEventListener("click", () => applyColor(hex));
+  grid.appendChild(btn);
+}
+
+// ---------- Положение кнопок рук ----------
+const root = document.documentElement;
+function bindJoySlider(id, cssVar, unit, valId) {
+  document.getElementById(id).addEventListener("input", e => {
+    root.style.setProperty(cssVar, e.target.value + unit);
+    document.getElementById(valId).textContent = e.target.value;
+  });
+}
+bindJoySlider("joySize", "--joy-size", "px", "joySizeVal");
+bindJoySlider("joyBottom", "--joy-bottom", "px", "joyBottomVal");
+bindJoySlider("joySide", "--joy-side", "px", "joySideVal");
+document.getElementById("swapBtn").addEventListener("click", () => {
+  document.body.classList.toggle("swapped");
+});
+
+document.getElementById("fov").addEventListener("input", e => {
+  camera.fov = Number(e.target.value);
+  camera.updateProjectionMatrix();
+  document.getElementById("fovVal").textContent = e.target.value;
+});
+
+// Свайп по свободной части экрана = поворот головы
+let lookId = null;
+let lastX = 0, lastY = 0;
+window.addEventListener("pointerdown", e => {
+  if (!started || e.target.closest(".joy") || e.target.closest("#menu") || e.target.closest("#chat")) return;
+  if (lookId !== null) return;
+  lookId = e.pointerId;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+window.addEventListener("pointermove", e => {
+  if (e.pointerId !== lookId) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  yaw -= dx * LOOK_SENS;
+  lookPitch = Math.min(1.2, Math.max(-1.2, lookPitch - dy * LOOK_SENS));
+});
+window.addEventListener("pointerup", e => { if (e.pointerId === lookId) lookId = null; });
+window.addEventListener("pointercancel", e => { if (e.pointerId === lookId) lookId = null; });
+
+// ---------- Коллизии ----------
+function hitBox(p) {
+  for (const b of boxes) {
+    if (p.x + PR > b.min.x && p.x - PR < b.max.x &&
+        p.y + PH > b.min.y && p.y < b.max.y &&
+        p.z + PR > b.min.z && p.z - PR < b.max.z) return b;
+  }
+  return null;
+}
+
+// Касается ли игрок стены для лазания (с небольшим запасом)
+function nearClimbable(p) {
+  const M = 0.25;
+  for (const b of boxes) {
+    if (!b.climb) continue;
+    if (p.x + PR + M > b.min.x && p.x - PR - M < b.max.x &&
+        p.y + PH > b.min.y && p.y < b.max.y &&
+        p.z + PR + M > b.min.z && p.z - PR - M < b.max.z) return true;
+  }
+  return false;
+}
+
+// Нормаль стены, на которой стоит игрок: вектор от стены к игроку
+function wallNormal(p) {
+  const M = 0.25;
+  for (const b of boxes) {
+    if (!b.climb) continue;
+    if (p.x + PR + M > b.min.x && p.x - PR - M < b.max.x &&
+        p.y + PH > b.min.y && p.y < b.max.y &&
+        p.z + PR + M > b.min.z && p.z - PR - M < b.max.z) {
+      const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+      const hx = (b.max.x - b.min.x) / 2, hz = (b.max.z - b.min.z) / 2;
+      const nx = (p.x - cx) / hx, nz = (p.z - cz) / hz;
+      if (Math.abs(nz) > Math.abs(nx)) return new THREE.Vector3(0, 0, Math.sign(nz));
+      return new THREE.Vector3(Math.sign(nx), 0, 0);
+    }
+  }
+  return null;
+}
+
+// ---------- Физика ----------
+const GRAVITY = 30;
+const CLIMB_SPEED = 3;
+
+let pendX = 0, pendY = 0, pendZ = 0;   // импульс, ещё не переданный в скорость
+let gameTime = 0, lastPushT = -10, combo = 0;
+
+function update(dt) {
+  gameTime += dt;
+  const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+  const right = fwd.clone().cross(new THREE.Vector3(0, 1, 0));
+
+  const onWall = nearClimbable(pos);
+  const touching = grounded || onWall;
+
+  // Толчок от поверхности: рука упиралась и отпущена — тело получает импульс
+  for (const hand of [handL, handR]) {
+    if (!hand.released) continue;
+    hand.released = false;
+    if (!touching) continue;   // в воздухе отталкиваться не от чего
+    const m = Math.min(1, Math.hypot(hand.releaseX, hand.releaseY));
+    // Комбо: толчки подряд с паузой меньше секунды наращивают силу
+    if (gameTime - lastPushT < 1.2) combo++; else combo = 0;
+    lastPushT = gameTime;
+    const mult = (1 + Math.min(combo, 8) * 0.15) * (mods.strong ? 1.6 : 1);   // комбо и мод
+
+    playPush(m);
+
+    // Толчок от стены: тело отлетает прочь от неё
+    if (!grounded) {
+      const wn = wallNormal(pos);
+      if (wn) {
+        const wm = Math.max(0.6, m);   // даже простое нажатие отталкивает от стены
+        pendX += wn.x * IMP * wm * mult;
+        pendZ += wn.z * IMP * wm * mult;
+        pendY += IMP * 0.3 * wm * mult;
+        continue;
+      }
+    }
+    // Толчок вперёд по взгляду; сила заряда уже в m, поэтому только один раз
+    const dir = right.clone().multiplyScalar(hand.releaseX).add(fwd.clone().multiplyScalar(hand.releaseY));
+    pendX += dir.x * (-PUSH_DIR) * IMP * 2.2 * m * mult;
+    pendZ += dir.z * (-PUSH_DIR) * IMP * 2.2 * m * mult;
+    // Прыжок от пола срабатывает всегда, даже при короткой отмашке
+    if (grounded) pendY += IMP * 0.9 * Math.max(0.8, m);   // высота прыжка без комбо
+    grounded = false;
+  }
+
+  // Накопленный импульс переходит в скорость постепенно: разгон, а не рывок
+  const k = Math.min(1, dt * 6);
+  vel.x += pendX * k; pendX -= pendX * k;
+  vel.y += pendY; pendY = 0;   // прыжок срабатывает сразу, иначе гравитация его съедает
+  vel.z += pendZ * k; pendZ -= pendZ * k;
+
+  // Ограничиваем горизонтальную скорость
+  const hs = Math.hypot(vel.x, vel.z);
+  if (hs > MAX_SPEED) { vel.x *= MAX_SPEED / hs; vel.z *= MAX_SPEED / hs; }
+
+  // Трение: на земле гасится быстрее, в воздухе тело летит по инерции
+  const drag = Math.exp(-(grounded ? 12 : 0.25) * dt);
+  vel.x *= drag;
+  vel.z *= drag;
+
+  // Горизонталь с коллизиями по осям
+  pos.x += vel.x * dt;
+  if (hitBox(pos)) { pos.x -= vel.x * dt; vel.x = 0; }
+  pos.z += vel.z * dt;
+  if (hitBox(pos)) { pos.z -= vel.z * dt; vel.z = 0; }
+  if (customMeshes.length) {
+    if (vel.x !== 0 && wallBlocks(pos, Math.sign(vel.x), 0)) { pos.x -= vel.x * dt; vel.x = 0; }
+    if (vel.z !== 0 && wallBlocks(pos, 0, Math.sign(vel.z))) { pos.z -= vel.z * dt; vel.z = 0; }
+  }
+
+  // Вертикаль: у стены, упёршись рукой вниз, можно подтянуться
+  const climbing = onWall && !grounded &&
+    ((handL.active && handL.y < -0.3) || (handR.active && handR.y < -0.3));
+  if (climbing) {
+    vel.y = 0;
+    pos.y += CLIMB_SPEED * dt;
+  } else {
+    vel.y -= (mods.lowG ? GRAVITY * 0.5 : GRAVITY) * dt;
+    pos.y += vel.y * dt;
+  }
+
+  // Приземление на коробку или удар головой
+  const hit = hitBox(pos);
+  if (hit) {
+    if (vel.y <= 0) {
+      pos.y = hit.max.y;
+      grounded = true;
+    } else {
+      pos.y = hit.min.y - PH;
+    }
+    vel.y = 0;
+  } else {
+    grounded = false;
+  }
+
+  // Пол своей карты: ставим игрока на поверхность под ногами
+  if (customMeshes.length && vel.y <= 0) {
+    const fy = mapFloorBelow(pos);
+    if (fy !== null && pos.y <= fy + 0.15) {
+      pos.y = fy;
+      vel.y = 0;
+      grounded = true;
+    }
+  }
+
+  // Пол
+  if (pos.y <= 0) {
+    pos.y = 0;
+    vel.y = 0;
+    grounded = true;
+  }
+
+  updateCamera();
+  updateArms(touching, dt);
+  updateMonster(dt);
+
+  if (mpMode) {
+    if (myMonster && mpCatchCool <= 0) {
+      for (const [id, r] of remotes) {
+        if (Math.hypot(r.x - pos.x, r.z - pos.z) < 1.1 && Math.abs(r.y - pos.y) < 2) {
+          mpSend({ type: "caught", id });
+          mpCatchCool = 1.5;
+          break;
+        }
+      }
+    }
+    if (mpCatchCool > 0) mpCatchCool -= dt;
+    if (gameTime - mpLastSend > 0.1) {
+      mpLastSend = gameTime;
+      mpSend({ type: "state", x: pos.x, y: pos.y, z: pos.z, yaw });
+    }
+    const k = Math.min(1, dt * 10);
+    for (const r of remotes.values()) {
+      r.x += (r.tx - r.x) * k;
+      r.y += (r.ty - r.y) * k;
+      r.z += (r.tz - r.z) * k;
+      r.yaw += (r.tyaw - r.yaw) * k;
+      r.g.position.set(r.x, r.y, r.z);
+      r.g.rotation.y = r.yaw;
+    }
+  }
+  const comboEl = document.getElementById("combo");
+  comboEl.textContent = combo > 1 ? "КОМБО x" + combo : "";
+  // Комбо сгорает, если давно не толкались
+  if (gameTime - lastPushT > 1.2) combo = 0;
+}
+
+// ---------- Цикл ----------
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (started) update(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+loop();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
